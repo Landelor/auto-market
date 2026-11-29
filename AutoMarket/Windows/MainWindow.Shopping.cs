@@ -29,7 +29,7 @@ public sealed partial class MainWindow
             return;
         }
 
-        cart.Add(new CartOrder(nextCartId++, item.Id, item.Name, remaining, maxBudget, plan));
+        cart.Add(new CartOrder(nextCartId++, item.Id, item.Name, remaining, maxBudget, plan, maxUnitPrice));
         status = owned > 0
             ? $"Added {item.Name}: {plan.Sum(listing => listing.Quantity):N0}/{remaining:N0} units still needed (you already have {owned:N0}), {plan.Sum(listing => listing.Total):N0} gil estimated."
             : $"Added {item.Name}: {plan.Sum(listing => listing.Quantity):N0}/{remaining:N0} units, {plan.Sum(listing => listing.Total):N0} gil estimated.";
@@ -37,7 +37,7 @@ public sealed partial class MainWindow
 
     private void AddListingToCart(ItemChoice item, MarketQuote listing)
     {
-        cart.Add(new CartOrder(nextCartId++, item.Id, item.Name, listing.Quantity, 0, [listing]));
+        cart.Add(new CartOrder(nextCartId++, item.Id, item.Name, listing.Quantity, 0, [listing], maxUnitPrice));
         status = $"Added {listing.Quantity:N0}x {item.Name} from {listing.World} to the shopping list.";
     }
 

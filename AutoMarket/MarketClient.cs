@@ -67,11 +67,19 @@ internal sealed class MarketClient : IDisposable
             throw new InvalidOperationException("Listing sort self-check failed.");
 
         var quote = new MarketQuote("Alpha", 20, 2, 40, true, "Retainer", 0, 10, 11);
-        if (!quote.MatchesLive(20, 2, true)
-            || quote.MatchesLive(21, 2, true)
-            || quote.MatchesLive(20, 2, false)
-            || !quote.MatchesLive(20, 99, true, flexibleQuantity: true))
+        if (!quote.MatchesLive(20, 2, true, 0)
+            || quote.MatchesLive(21, 2, true, 0)
+            || quote.MatchesLive(20, 2, false, 0)
+            || !quote.MatchesLive(20, 99, true, 0, flexibleQuantity: true))
             throw new InvalidOperationException("Purchase guard self-check failed.");
+
+        // A real-time price rise above the planned quote must still be accepted while it stays
+        // within the user's own configured cap (route follows the live-verified price), but
+        // rejected once it exceeds that cap or no cap was set at all (the strict default).
+        if (!quote.MatchesLive(25, 2, true, 30)
+            || quote.MatchesLive(31, 2, true, 30)
+            || quote.MatchesLive(25, 2, true, 0))
+            throw new InvalidOperationException("Live price-cap self-check failed.");
 
         var plan = PurchasePlanner.PlanQuotes(sorted, 3, 20, 40);
         if (plan.Count != 2 || plan.Sum(listing => listing.Quantity) != 3)

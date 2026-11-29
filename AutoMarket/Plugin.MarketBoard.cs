@@ -141,12 +141,13 @@ public sealed partial class Plugin
             return;
 
         var match = -1;
+        var priceCap = request.PriceCap > 0 ? request.PriceCap : request.Quote.PricePerUnit;
         for (var index = 0; index < count; index++)
         {
             ref var listing = ref listings[index];
             if (listing.ListingId == liveListingId
                 && listing.ItemId == request.ItemId
-                && request.Quote.MatchesLive(listing.UnitPrice, listing.Quantity, listing.IsHqItem, request.FlexibleStacks))
+                && request.Quote.MatchesLive(listing.UnitPrice, listing.Quantity, listing.IsHqItem, priceCap, request.FlexibleStacks))
             {
                 match = index;
                 break;
@@ -281,6 +282,16 @@ public sealed partial class Plugin
         SkipCurrentPurchase("no safe live listing matches this purchase plan.");
     }
 
+    /// <summary>
+    /// Records every live offering for the pending item - including price changes on the
+    /// listing we end up matching - as ground truth. Once a listing is actually verified live,
+    /// the route is updated in real time to that listing's real price/quantity rather than
+    /// staying pinned to the stale Universalis/cache snapshot it was planned from: a price can
+    /// drift (up or down) between planning and arrival, and as long as the live price still
+    /// clears the real cap (the user's own configured maximum unit price when they set one, or
+    /// the originally planned price when they didn't) and the remaining budget, the route should
+    /// follow what the board actually shows instead of skipping a perfectly purchasable listing.
+    /// </summary>
     private void OnOfferingsReceived(IMarketBoardCurrentOfferings offerings)
     {
         var world = CurrentLocation?.World;
@@ -290,6 +301,7 @@ public sealed partial class Plugin
         if (pendingPurchase is not { } request || !listingRequestStarted)
             return;
 
+        var priceCap = request.PriceCap > 0 ? request.PriceCap : request.Quote.PricePerUnit;
         foreach (var listing in offerings.ItemListings)
         {
             if (listing.ItemId != request.ItemId)
@@ -299,10 +311,31 @@ public sealed partial class Plugin
             var totalCost = checked((long)listing.PricePerUnit * listing.ItemQuantity + listing.TotalTax);
             if (liveListingId == 0
                 && (activeBudgetRemaining <= 0 || totalCost <= activeBudgetRemaining)
-                && request.Quote.MatchesLive(listing.PricePerUnit, listing.ItemQuantity, listing.IsHq, request.FlexibleStacks))
+                && request.Quote.MatchesLive(listing.PricePerUnit, listing.ItemQuantity, listing.IsHq, priceCap, request.FlexibleStacks))
             {
                 liveListingId = listing.ListingId;
                 liveListingMatchedAt = DateTimeOffset.UtcNow;
+                if (listing.PricePerUnit != request.Quote.PricePerUnit || listing.ItemQuantity != request.Quote.Quantity)
+                {
+                    var updatedQuote = request.Quote with
+                    {
+                        PricePerUnit = listing.PricePerUnit,
+                        Quantity = (int)listing.ItemQuantity,
+                        Total = totalCost,
+                        ListingId = listing.ListingId,
+                        RetainerId = listing.RetainerId,
+                        RetainerName = listing.RetainerName,
+                        LastReviewTime = liveListingMatchedAt.ToUnixTimeSeconds(),
+                        LiveVerified = true,
+                    };
+                    pendingPurchase = request with { Quote = updatedQuote };
+                    ProgressStage = "Live price updated";
+                    PurchaseStatus = $"[{ProgressStage}] {request.ItemName}: now {listing.PricePerUnit:N0} gil each (was {request.Quote.PricePerUnit:N0}), {FormatQueueProgress()}.";
+                    Log.Information(
+                        "Route updated live: {Item} on {World} now {Price} gil/{Quantity} (was {OldPrice} gil/{OldQuantity})",
+                        request.ItemName, request.Quote.World, listing.PricePerUnit, listing.ItemQuantity, request.Quote.PricePerUnit, request.Quote.Quantity);
+                }
+
                 Log.Information("Live market response matched listing {ListingId} for {ItemId}", liveListingId, request.ItemId);
             }
         }

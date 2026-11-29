@@ -150,7 +150,7 @@ public sealed partial class MainWindow
                 else if (ImGui.SmallButton($"Travel + buy##{index}-{listing.World}-{listing.PricePerUnit}"))
                 {
                     var error = selectedItem is { } item
-                        ? plugin.TravelAndBuy(item.Id, item.Name, listing)
+                        ? plugin.TravelAndBuy(item.Id, item.Name, listing, maxUnitPrice)
                         : "Choose an item first.";
                     status = error ?? $"Travel and purchase started for {selectedItem?.Name}.";
                 }

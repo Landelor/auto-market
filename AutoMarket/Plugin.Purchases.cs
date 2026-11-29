@@ -16,6 +16,7 @@ public sealed partial class Plugin
         string ItemName,
         MarketQuote Quote,
         bool FlexibleStacks,
+        long PriceCap,
         DateTimeOffset Started);
 
     private sealed class CartProgress(int targetQuantity, long maxBudget)
@@ -60,14 +61,14 @@ public sealed partial class Plugin
     internal long RouteSpent { get; private set; }
     internal IReadOnlyList<PurchaseHistoryEntry> PurchaseHistory => purchaseHistory;
 
-    internal unsafe string? TravelAndBuy(uint itemId, string itemName, MarketQuote quote)
+    internal unsafe string? TravelAndBuy(uint itemId, string itemName, MarketQuote quote, long priceCap = 0)
     {
         if (IsPurchasePending)
             return "A purchase is already in progress.";
 
         purchaseQueue.Clear();
         cartProgress.Clear();
-        purchaseQueue.Enqueue(new PurchaseRequest(0, itemId, itemName, quote, false, default));
+        purchaseQueue.Enqueue(new PurchaseRequest(0, itemId, itemName, quote, false, priceCap, default));
         QueueCompleted = 0;
         QueueSkipped = 0;
         QueueTotal = 1;
@@ -81,7 +82,7 @@ public sealed partial class Plugin
             return "A purchase is already in progress.";
 
         var route = orders
-            .SelectMany(order => order.PlannedQuotes.Select(quote => new PurchaseRequest(order.Id, order.ItemId, order.ItemName, quote, true, default)))
+            .SelectMany(order => order.PlannedQuotes.Select(quote => new PurchaseRequest(order.Id, order.ItemId, order.ItemName, quote, true, order.MaxUnitPrice, default)))
             .GroupBy(request => request.Quote.World, StringComparer.OrdinalIgnoreCase)
             .SelectMany(group => group)
             .ToList();
