@@ -3,17 +3,17 @@
     "Author": "Aki",
     "Name": "AutoMarket",
     "InternalName": "AutoMarket",
-    "AssemblyVersion": "0.9.0.0",
+    "AssemblyVersion": "0.9.0.1",
     "DalamudApiLevel": 15,
-    "LastUpdate": "1795949408",
+    "LastUpdate": "1797131253",
     "ApplicableVersion": "any",
-    "Punchline": "Plan a shopping list, travel efficiently, and buy live market listings.",
-    "Description": "Compare Universalis listings, plan quantities and budgets, then use Lifestream to travel and purchase verified live listings.",
-    "RepoUrl": "https://github.com/Landelor/auto-market",
-    "IconUrl": "https://raw.githubusercontent.com/Landelor/auto-market/master/images/icon.png",
-    "IsHide": false,
+    "Punchline": "This repo has moved. Add the unified plugin-repo URL instead.",
+    "Description": "AutoMarket is now distributed from a single unified repository covering all of Landelor's plugins. Remove this custom repo URL from your installer and add https://raw.githubusercontent.com/Landelor/plugin-repo/main/pluginmaster.json instead to keep receiving updates.",
+    "RepoUrl": "https://github.com/Landelor/plugin-repo",
+    "IconUrl": "https://raw.githubusercontent.com/Landelor/plugin-repo/main/images/AutoMarket/icon.png",
+    "IsHide": true,
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/Landelor/auto-market/releases/download/0.9.0.0/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Landelor/auto-market/releases/download/0.9.0.0/latest.zip"
+    "DownloadLinkInstall": "https://github.com/Landelor/plugin-repo/releases/download/AutoMarket-0.9.0.1/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Landelor/plugin-repo/releases/download/AutoMarket-0.9.0.1/latest.zip"
   }
 ]

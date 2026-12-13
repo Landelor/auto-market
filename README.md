@@ -1,5 +1,12 @@
 # AutoMarket (WIP)
 
+> **This repo's custom plugin feed has moved.** If you installed AutoMarket
+> from `https://raw.githubusercontent.com/Landelor/auto-market/master/pluginmaster.json`,
+> remove that URL from Dalamud's Custom Plugin Repositories and add
+> `https://raw.githubusercontent.com/Landelor/plugin-repo/main/pluginmaster.json`
+> instead — all of Landelor's plugins (AutoMarket, KaySquadron, StockTracker,
+> CopeSeetheMeld) are now served from that one unified repo.
+
 AutoMarket is a Dalamud plugin that lists current Universalis offers for an item across your entire region, then asks Lifestream to take you to the chosen world's market board and purchase that listing. Since patch 7.57 made data-center travel seamless, AutoMarket always searches region-wide instead of offering a separate "current DC" scope.
 
 ## Requirements
