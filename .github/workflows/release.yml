@@ -1,0 +1,76 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "*.*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Download Dalamud dev runtime
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
+          Expand-Archive -Path latest.zip -DestinationPath "$env:AppData\XIVLauncher\addon\Hooks\dev"
+
+      - name: Build
+        run: dotnet build AutoMarket/AutoMarket.csproj -c Release
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: AutoMarket/bin/Release/AutoMarket/latest.zip
+          generate_release_notes: true
+
+      - name: Checkout plugin-repo
+        uses: actions/checkout@v4
+        with:
+          repository: Landelor/plugin-repo
+          token: ${{ secrets.UMBRELLA_REPO_TOKEN }}
+          path: plugin-repo
+
+      - name: Upload release asset to plugin-repo
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: Landelor/plugin-repo
+          token: ${{ secrets.UMBRELLA_REPO_TOKEN }}
+          tag_name: AutoMarket-${{ github.ref_name }}
+          files: AutoMarket/bin/Release/AutoMarket/latest.zip
+          generate_release_notes: false
+
+      - name: Update plugin-repo manifest (pull-rebase-retry)
+        shell: bash
+        working-directory: plugin-repo
+        env:
+          PLUGIN_INTERNAL_NAME: AutoMarket
+          PLUGIN_VERSION: ${{ github.ref_name }}
+        run: |
+          git config user.email "landelor-bot@users.noreply.github.com"
+          git config user.name "Landelor"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main
+            python .github/scripts/update-manifest.py
+            git add pluginmaster.json
+            git commit -m "Update ${PLUGIN_INTERNAL_NAME} to ${PLUGIN_VERSION}" --allow-empty
+            if git push origin main; then
+              echo "manifest push succeeded on attempt $i"
+              exit 0
+            fi
+            if [ "$i" -eq 5 ]; then
+              echo "manifest push failed after 5 retries"
+              exit 1
+            fi
+            sleep $(( (RANDOM % 5) + 1 ))
+          done
