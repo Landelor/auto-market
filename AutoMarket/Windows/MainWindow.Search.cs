@@ -58,6 +58,14 @@ public sealed partial class MainWindow
         ImGui.Separator();
         ImGui.TextWrapped(status);
 
+        // Re-merge against the live cache every draw (cheap - no network call) so a listing we
+        // personally verify *after* this search already ran - e.g. via a Travel+buy purchase, or
+        // by browsing the live board manually while this tab stays open - replaces the stale
+        // Universalis snapshot immediately, instead of only ever refreshing on the next explicit
+        // "Search all listings" click.
+        if (listings.Count > 0 && selectedItem is { } liveMergeItem)
+            listings = plugin.MergeWithCache(liveMergeItem.Id, listings);
+
         var visibleListings = listings.Where(MatchesQuality).ToList();
         if (listings.Count > 0)
         {
