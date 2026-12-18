@@ -25,6 +25,7 @@ public sealed partial class MainWindow : Window, IDisposable
         Dashboard,
         Search,
         Import,
+        Settings,
     }
 
     private readonly record struct ItemChoice(uint Id, string Name);
@@ -287,6 +288,9 @@ public sealed partial class MainWindow : Window, IDisposable
                 break;
             case MainTab.Import:
                 DrawImportTab();
+                break;
+            case MainTab.Settings:
+                DrawSettingsTab();
                 break;
         }
     }

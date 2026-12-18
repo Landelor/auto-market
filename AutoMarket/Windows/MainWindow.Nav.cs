@@ -28,6 +28,9 @@ public sealed partial class MainWindow
 
         ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (avail - size) * 0.5f);
         DrawNavItem(MainTab.Import, FontAwesomeIcon.FileImport, "Import\nQueue a whole ingredient list from Artisan.", size);
+
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (avail - size) * 0.5f);
+        DrawNavItem(MainTab.Settings, FontAwesomeIcon.Cog, "Settings\nPlugin preferences.", size);
     }
 
     private void DrawNavItem(MainTab tab, FontAwesomeIcon icon, string tooltip, float size)

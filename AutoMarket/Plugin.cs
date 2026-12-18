@@ -46,6 +46,8 @@ public sealed partial class Plugin : IDalamudPlugin
         purchaseHistory = LoadHistory();
         marketCachePath = Path.Combine(PluginInterface.GetPluginConfigDirectory(), "marketCache.json");
         marketCache = LoadMarketCache();
+        settingsPath = Path.Combine(PluginInterface.GetPluginConfigDirectory(), "settings.json");
+        Settings = LoadSettings();
         lifestreamCommand = PluginInterface.GetIpcSubscriber<string, object>("Lifestream.ExecuteCommand");
         allaganToolsItemCount = PluginInterface.GetIpcSubscriber<uint, bool, uint[], bool, uint>("AllaganTools.ItemCountOwnedByCategory");
         Windows.Adt.AdtFonts.Initialize(PluginInterface.UiBuilder);

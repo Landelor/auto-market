@@ -165,6 +165,7 @@ public sealed partial class Plugin
         PurchaseStatus = QueueSkipped > 0
             ? $"[Completed] Purchase route finished: {QueueCompleted:N0}/{QueueTotal:N0} planned stacks processed ({QueueSkipped:N0} skipped, no safe live listing)."
             : $"[Completed] Purchase route finished: {QueueCompleted:N0}/{QueueTotal:N0} planned stacks processed.";
+        RunCompletionLifestreamCommand();
         return null;
     }
 
