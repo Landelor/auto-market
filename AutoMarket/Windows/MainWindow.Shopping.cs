@@ -107,7 +107,7 @@ public sealed partial class MainWindow
 
         if (!dependenciesReady)
         {
-            ImGui.TextDisabled("Enable Lifestream to start the route.");
+            ImGui.TextDisabled("Enable MappingTheRealm to start the route.");
         }
         else if (plugin.IsPurchasePending)
         {

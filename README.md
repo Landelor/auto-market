@@ -7,12 +7,12 @@
 > instead — all of Landelor's plugins (AutoMarket, KaySquadron, StockTracker,
 > CopeSeetheMeld) are now served from that one unified repo.
 
-AutoMarket is a Dalamud plugin that lists current Universalis offers for an item across your entire region, then asks Lifestream to take you to the chosen world's market board and purchase that listing. Since patch 7.57 made data-center travel seamless, AutoMarket always searches region-wide instead of offering a separate "current DC" scope.
+AutoMarket is a Dalamud plugin that lists current Universalis offers for an item across your entire region, then uses MappingTheRealm to take you to the chosen world, walk to a market board and purchase that listing. Since patch 7.57 made data-center travel seamless, AutoMarket always searches region-wide instead of offering a separate "current DC" scope.
 
 ## Requirements
 
 - Dalamud API 15 / .NET 10
-- [Lifestream](https://github.com/NightmareXIV/Lifestream) (required)
+- [MappingTheRealm](https://github.com/PunishXIV/MappingTheRealm) (required; add `https://love.puni.sh/ment.json` as a custom repository)
 - [Allagan Tools](https://github.com/Critical-Impact/InventoryTools) (optional)
 
 AutoMarket checks these dependencies when it loads.
@@ -31,7 +31,8 @@ Universalis data is crowdsourced and can be stale, since it only knows what othe
 
 ## Source layout
 
-- `Plugin.cs`: Dalamud services, plugin lifecycle, current location, and Lifestream travel.
+- `Plugin.cs`: Dalamud services, plugin lifecycle, and current location.
+- `Plugin.Travel.cs` / `Ipc/`: MappingTheRealm travel and market board interaction.
 - `Plugin.Purchases.cs`: purchase queue, budgets, progress, and history.
 - `Plugin.MarketBoard.cs`: in-game market search, live validation, retries, and purchase requests.
 - `Plugin.MarketCache.cs`: local cache of live-verified listings, merged against Universalis results.
@@ -46,11 +47,11 @@ Universalis data is crowdsourced and can be stale, since it only knows what othe
 3. Under **Custom Plugin Repositories**, paste this URL into the empty box at the bottom:
 
    ```text
-   https://raw.githubusercontent.com/Landelor/auto-market/master/pluginmaster.json
+   https://raw.githubusercontent.com/Landelor/plugin-repo/main/pluginmaster.json
    ```
 
 4. Click the **+** button.
 5. Click **Save and Close**.
 6. Open the Plugin Installer, search for **AutoMarket**, and install it.
 
-AutoMarket requires [Lifestream](https://github.com/NightmareXIV/Lifestream) to be installed and enabled. [Allagan Tools](https://github.com/Critical-Impact/InventoryTools) is optional; install and enable it to have target quantities account for what you already own.
+AutoMarket requires [MappingTheRealm](https://github.com/PunishXIV/MappingTheRealm) to be installed and enabled. [Allagan Tools](https://github.com/Critical-Impact/InventoryTools) is optional; install and enable it to have target quantities account for what you already own.

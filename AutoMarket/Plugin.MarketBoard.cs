@@ -33,7 +33,7 @@ public sealed partial class Plugin
 
         if (now - request.Started > TimeSpan.FromMinutes(8))
         {
-            FailPurchase("Timed out waiting for Lifestream or the market board.");
+            FailPurchase("Timed out waiting for MappingTheRealm or the market board.");
             return;
         }
 
@@ -51,10 +51,17 @@ public sealed partial class Plugin
     private unsafe void ProcessMarketBoard(PurchaseRequest request, DateTimeOffset now)
     {
         var currentWorld = CurrentLocation?.World ?? string.Empty;
-        if (!currentWorld.Equals(request.Quote.World, StringComparison.OrdinalIgnoreCase))
+        var addon = (AddonItemSearch*)GameGui.GetAddonByName("ItemSearch").Address;
+        var onTargetWorld = currentWorld.Equals(request.Quote.World, StringComparison.OrdinalIgnoreCase);
+        if (!listingRequestStarted && marketBoardDetectedAt == default
+            && (!onTargetWorld || addon == null || !addon->AtkUnitBase.IsVisible))
+        {
+            DriveTravel(request, now);
+            return;
+        }
+        if (!onTargetWorld)
             return;
 
-        var addon = (AddonItemSearch*)GameGui.GetAddonByName("ItemSearch").Address;
         if (!PrepareLiveListingSearch(addon, request, now))
             return;
 

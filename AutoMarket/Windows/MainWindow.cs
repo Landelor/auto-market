@@ -297,19 +297,19 @@ public sealed partial class MainWindow : Window, IDisposable
 
     private bool DrawDependencyStatus()
     {
-        var lifestream = plugin.GetPluginState("Lifestream");
+        var travel = plugin.GetPluginState(Plugin.TravelPlugin);
         var allaganTools = plugin.GetPluginState("InventoryTools");
 
         ImGui.Text("Dependencies");
-        DrawPluginStatus("Lifestream", lifestream, required: true);
+        DrawPluginStatus("MappingTheRealm", travel, required: true);
         ImGui.SameLine();
         DrawPluginStatus("Allagan Tools", allaganTools, required: false);
-        if (!lifestream.Loaded)
-            ImGui.TextWrapped("Install or enable Lifestream, then return here. AutoMarket will detect it automatically.");
+        if (!travel.Loaded)
+            ImGui.TextWrapped("Install or enable MappingTheRealm, then return here. AutoMarket will detect it automatically.");
         if (!allaganTools.Loaded)
             ImGui.TextWrapped("Optional: install or enable Allagan Tools so target quantities subtract what you already hold in your inventory and your retainers.");
         ImGui.Separator();
-        return lifestream.Loaded;
+        return travel.Loaded;
     }
 
     private static void DrawPluginStatus(string name, (bool Installed, bool Loaded) state, bool required)

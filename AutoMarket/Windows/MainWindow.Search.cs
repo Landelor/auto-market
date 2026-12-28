@@ -16,7 +16,7 @@ public sealed partial class MainWindow
     /// </summary>
     private void DrawSearchTab()
     {
-        var dependenciesReady = plugin.GetPluginState("Lifestream").Loaded;
+        var dependenciesReady = plugin.GetPluginState(Plugin.TravelPlugin).Loaded;
 
         ImGui.Text("Item");
         ImGui.SetNextItemWidth(-1);
@@ -153,7 +153,7 @@ public sealed partial class MainWindow
             {
                 if (!dependenciesReady)
                 {
-                    ImGui.Text("Needs Lifestream");
+                    ImGui.Text("Needs MappingTheRealm");
                 }
                 else if (ImGui.SmallButton($"Travel + buy##{index}-{listing.World}-{listing.PricePerUnit}"))
                 {

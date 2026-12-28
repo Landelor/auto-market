@@ -15,8 +15,8 @@ public sealed partial class Plugin
     /// </summary>
     internal sealed class AutoMarketSettings
     {
-        public bool RunLifestreamCommandOnComplete { get; set; }
-        public string LifestreamCommandOnComplete { get; set; } = string.Empty;
+        public bool RunTravelCommandOnComplete { get; set; }
+        public string TravelCommandOnComplete { get; set; } = string.Empty;
     }
 
     private readonly string settingsPath;
@@ -53,27 +53,22 @@ public sealed partial class Plugin
 
     /// <summary>
     /// Fired only when a route finishes on its own (BeginNextPurchase's completion branch) - not
-    /// on Cancel/Stop or a skipped/failed stack, per the setting's intent of "ping me when the
-    /// whole run is actually done". Silently a no-op when the setting is off, the command is
-    /// blank, or Lifestream rejects/can't take the IPC call (same best-effort handling as
-    /// TravelToMarketBoard above).
+    /// on Cancel/Stop or a skipped/failed stack. Runs "/mtr &lt;text&gt;"; a no-op when the setting is
+    /// off, the text is blank, or MappingTheRealm is unavailable.
     /// </summary>
-    private void RunCompletionLifestreamCommand()
+    private void RunCompletionCommand()
     {
-        if (!Settings.RunLifestreamCommandOnComplete)
+        if (!Settings.RunTravelCommandOnComplete)
             return;
 
-        var command = Settings.LifestreamCommandOnComplete.Trim();
-        if (command.Length == 0)
+        var arguments = Settings.TravelCommandOnComplete.Trim();
+        if (arguments.StartsWith("/mtr ", StringComparison.OrdinalIgnoreCase))
+            arguments = arguments[5..].Trim();
+        if (arguments.Length == 0)
             return;
 
-        try
-        {
-            lifestreamCommand.InvokeAction(command);
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "Lifestream IPC call failed (run-complete command)");
-        }
+        CloseMarketBoard();
+        if (!CommandManager.ProcessCommand($"/mtr {arguments}"))
+            Log.Warning("MappingTheRealm command is unavailable (run-complete command)");
     }
 }

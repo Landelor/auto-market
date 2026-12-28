@@ -8,6 +8,7 @@ using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Ipc;
 using Dalamud.Plugin.Services;
+using MappingTheRealm.Ipc;
 
 namespace AutoMarket;
 
@@ -21,11 +22,11 @@ public sealed partial class Plugin : IDalamudPlugin
     [PluginService] internal static IDataManager DataManager { get; private set; } = null!;
     [PluginService] internal static IFramework Framework { get; private set; } = null!;
     [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
+    [PluginService] internal static IObjectTable ObjectTable { get; private set; } = null!;
     [PluginService] internal static IMarketBoard MarketBoard { get; private set; } = null!;
     [PluginService] internal static IPlayerState PlayerState { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
 
-    private readonly ICallGateSubscriber<string, object> lifestreamCommand;
     private readonly ICallGateSubscriber<uint, bool, uint[], bool, uint> allaganToolsItemCount;
     private readonly WindowSystem windowSystem = new("AutoMarket");
     private readonly MainWindow mainWindow;
@@ -48,7 +49,7 @@ public sealed partial class Plugin : IDalamudPlugin
         marketCache = LoadMarketCache();
         settingsPath = Path.Combine(PluginInterface.GetPluginConfigDirectory(), "settings.json");
         Settings = LoadSettings();
-        lifestreamCommand = PluginInterface.GetIpcSubscriber<string, object>("Lifestream.ExecuteCommand");
+        mappingTheRealm = new MappingTheRealmIpc(PluginInterface);
         allaganToolsItemCount = PluginInterface.GetIpcSubscriber<uint, bool, uint[], bool, uint>("AllaganTools.ItemCountOwnedByCategory");
         Windows.Adt.AdtFonts.Initialize(PluginInterface.UiBuilder);
         mainWindow = new MainWindow(this);
@@ -102,26 +103,6 @@ public sealed partial class Plugin : IDalamudPlugin
         return (installedPlugin is not null, installedPlugin?.IsLoaded == true);
     }
 
-    internal string? TravelToMarketBoard(string world)
-    {
-        var state = GetPluginState("Lifestream");
-        if (!state.Installed)
-            return "Lifestream is not installed.";
-        if (!state.Loaded)
-            return "Lifestream is installed but not enabled.";
-
-        try
-        {
-            lifestreamCommand.InvokeAction($"{world} mb");
-            return null;
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "Lifestream IPC call failed");
-            return "Lifestream is not installed, loaded, or ready.";
-        }
-    }
-
     /// <summary>
     /// Returns how much of the item the active character already holds in their own bags/saddlebags
     /// plus whatever their retainers hold (including stock sitting on a retainer's own market board).
@@ -150,6 +131,7 @@ public sealed partial class Plugin : IDalamudPlugin
         PluginInterface.UiBuilder.OpenMainUi -= OpenMainUi;
         PluginInterface.UiBuilder.OpenConfigUi -= OpenMainUi;
         Framework.Update -= OnFrameworkUpdate;
+        StopTravel();
         MarketBoard.OfferingsReceived -= OnOfferingsReceived;
         MarketBoard.ItemPurchased -= OnItemPurchased;
         CommandManager.RemoveHandler(CommandName);

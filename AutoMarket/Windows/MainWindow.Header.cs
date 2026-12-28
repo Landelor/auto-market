@@ -136,8 +136,8 @@ public sealed partial class MainWindow
     /// </summary>
     private (string Word, Vector4 Accent, Vector4 AccentSoft, string Summary) BuildHeaderSummary()
     {
-        if (!plugin.GetPluginState("Lifestream").Loaded)
-            return ("SETUP NEEDED", AdtStyling.AccentRose, AdtStyling.Lighten(AdtStyling.AccentRose, 0.2f), "Lifestream is required but not loaded");
+        if (!plugin.GetPluginState(Plugin.TravelPlugin).Loaded)
+            return ("SETUP NEEDED", AdtStyling.AccentRose, AdtStyling.Lighten(AdtStyling.AccentRose, 0.2f), "MappingTheRealm is required but not loaded");
 
         if (plugin.IsPurchasePending)
             return ("RUNNING", AdtStyling.AccentTeal, AdtStyling.AccentTealSoft, $"{plugin.QueueCompleted}/{plugin.QueueTotal} stacks \u00b7 {plugin.RouteSpent:N0} gil \u00b7 {plugin.ProgressStage}");

@@ -123,27 +123,21 @@ public sealed partial class Plugin
                 activeBudgetRemaining = 0;
             }
 
-            var currentWorld = CurrentLocation?.World;
             var marketAddon = (AddonItemSearch*)GameGui.GetAddonByName("ItemSearch").Address;
             var marketOpen = marketAddon != null && marketAddon->AtkUnitBase.IsVisible;
-            var sameWorld = string.Equals(currentWorld, request.Quote.World, StringComparison.OrdinalIgnoreCase);
+            var sameWorld = string.Equals(CurrentLocation?.World, request.Quote.World, StringComparison.OrdinalIgnoreCase);
             if (!sameWorld || !marketOpen)
             {
-                // Lifestream cannot move the player while the market board window is open
-                // (left over from the previous world's purchase), so close it before travel.
-                var resultAddon = (AtkUnitBase*)GameGui.GetAddonByName("ItemSearchResult").Address;
-                if (resultAddon != null && resultAddon->IsVisible)
-                    resultAddon->Close(true);
-                if (marketOpen)
-                    marketAddon->AtkUnitBase.Close(true);
-
-                var error = TravelToMarketBoard(request.Quote.World);
+                // The character cannot move while the market board is open (left over from the
+                // previous world's purchase), so close it before travel.
+                CloseMarketBoard();
+                var error = CheckTravelPlugin();
                 if (error is not null)
                 {
                     FailPurchase(error);
                     return error;
                 }
-                ProgressStage = $"Traveling to {request.Quote.World}";
+                ProgressStage = sameWorld ? "Walking to the market board" : $"Traveling to {request.Quote.World}";
             }
             else
             {
@@ -165,7 +159,7 @@ public sealed partial class Plugin
         PurchaseStatus = QueueSkipped > 0
             ? $"[Completed] Purchase route finished: {QueueCompleted:N0}/{QueueTotal:N0} planned stacks processed ({QueueSkipped:N0} skipped, no safe live listing)."
             : $"[Completed] Purchase route finished: {QueueCompleted:N0}/{QueueTotal:N0} planned stacks processed.";
-        RunCompletionLifestreamCommand();
+        RunCompletionCommand();
         return null;
     }
 
@@ -282,6 +276,7 @@ public sealed partial class Plugin
 
     private void ResetPurchaseState()
     {
+        StopTravel();
         marketBoardDetectedAt = default;
         searchSubmitted = false;
         searchAttempts = 0;
