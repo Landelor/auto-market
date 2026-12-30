@@ -33,10 +33,11 @@ public sealed partial class Plugin : IDalamudPlugin
 
     /// <summary>
     /// AllaganTools' own InventoryCategory enum values for the player's bags/saddlebags and their
-    /// retainers (including anything sitting on a retainer's own market board). AutoMarket does not
+    /// retainers (including anything sitting on a retainer's own market board), plus 13 = Crystals,
+    /// where AllaganTools files both the player's and retainers' shards/crystals/clusters. AutoMarket does not
     /// reference AllaganTools' assembly, so these are the IPC's plain uint equivalents, not the enum.
     /// </summary>
-    private static readonly uint[] OwnedQuantityCategories = [1, 2, 3, 4, 9];
+    private static readonly uint[] OwnedQuantityCategories = [1, 2, 3, 4, 9, 13];
 
     internal MarketClient MarketClient { get; }
 

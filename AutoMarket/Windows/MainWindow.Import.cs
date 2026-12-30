@@ -195,7 +195,7 @@ public sealed partial class MainWindow
                 else
                 {
                     cart.Add(new CartOrder(nextCartId++, item.Id, item.Name, remaining, 0, plan));
-                    importLog.Add($"{item.Name}: added {plan.Sum(listing => listing.Quantity):N0}/{remaining:N0} units, {plan.Sum(listing => listing.Total):N0} gil estimated.");
+                    importLog.Add($"{item.Name}: added {plan.Sum(listing => listing.Quantity):N0}/{remaining:N0} units (already have {owned:N0} of {entry.Quantity:N0}), {plan.Sum(listing => listing.Total):N0} gil estimated.");
                 }
             }
         }
