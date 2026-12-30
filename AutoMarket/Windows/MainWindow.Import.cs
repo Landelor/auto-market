@@ -18,6 +18,7 @@ public sealed partial class MainWindow
     private readonly List<ImportEntry> importEntries = [];
     private readonly List<ImportEntry> importBuildQueue = [];
     private readonly List<string> importLog = [];
+    private readonly List<string> importSkippedCraftable = [];
     private int importBuildIndex = -1;
     private System.Threading.Tasks.Task<List<MarketQuote>>? importBuildTask;
     private CancellationTokenSource? importBuildCancellation;
@@ -35,6 +36,17 @@ public sealed partial class MainWindow
         ImGui.SetNextItemWidth(-1);
         ImGui.InputTextMultiline("##AutoMarketImportText", ref importText, 8192, new Vector2(-1, 160));
 
+        var skipCraftable = plugin.Settings.SkipCraftableImports;
+        ImGui.BeginDisabled(ImportBuildRunning);
+        if (ImGui.Checkbox("Skip craftable items", ref skipCraftable))
+        {
+            plugin.Settings.SkipCraftableImports = skipCraftable;
+            plugin.SaveSettings();
+            if (importEntries.Count > 0 || importSkippedCraftable.Count > 0)
+                ParseImportText();
+        }
+        ImGui.EndDisabled();
+
         if (ImGui.Button("Parse list"))
             ParseImportText();
         ImGui.SameLine();
@@ -42,8 +54,12 @@ public sealed partial class MainWindow
         {
             importText = string.Empty;
             importEntries.Clear();
+            importSkippedCraftable.Clear();
             importLog.Clear();
         }
+
+        if (importSkippedCraftable.Count > 0)
+            ImGui.TextWrapped($"Skipped {importSkippedCraftable.Count:N0} craftable: {string.Join(", ", importSkippedCraftable)}");
 
         if (importEntries.Count > 0)
         {
@@ -97,6 +113,7 @@ public sealed partial class MainWindow
     private void ParseImportText()
     {
         importEntries.Clear();
+        importSkippedCraftable.Clear();
         importLog.Clear();
         foreach (var rawLine in importText.Split('\n'))
         {
@@ -105,19 +122,19 @@ public sealed partial class MainWindow
                 continue;
 
             var match = ImportLinePattern.Match(line);
-            if (!match.Success)
-            {
-                importEntries.Add(new ImportEntry(line, 1, MatchImportItem(line)));
-                continue;
-            }
-
-            var quantity = int.TryParse(match.Groups[1].Value, out var parsed) ? Math.Max(1, parsed) : 1;
-            var name = match.Groups[2].Value.Trim();
-            importEntries.Add(new ImportEntry(name, quantity, MatchImportItem(name)));
+            var quantity = match.Success && int.TryParse(match.Groups[1].Value, out var parsed) ? Math.Max(1, parsed) : 1;
+            var name = match.Success ? match.Groups[2].Value.Trim() : line;
+            var matched = MatchImportItem(name);
+            if (plugin.Settings.SkipCraftableImports && matched is { } item && craftableItemIds.Contains(item.Id))
+                importSkippedCraftable.Add(item.Name);
+            else
+                importEntries.Add(new ImportEntry(name, quantity, matched));
         }
 
         status = importEntries.Count == 0
-            ? "No lines found to import."
+            ? importSkippedCraftable.Count > 0
+                ? $"Nothing to import: all {importSkippedCraftable.Count:N0} lines are craftable."
+                : "No lines found to import."
             : $"Parsed {importEntries.Count:N0} lines, {importEntries.Count(entry => entry.Matched is not null):N0} matched a marketable item.";
     }
 

@@ -32,6 +32,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
     private readonly Plugin plugin;
     private readonly List<ItemChoice> items = [];
+    private readonly HashSet<uint> craftableItemIds = [];
     private readonly List<ItemChoice> matches = [];
     private readonly List<CartOrder> cart = [];
     private readonly Dictionary<string, string> worldDataCenters = new(StringComparer.OrdinalIgnoreCase);
@@ -71,6 +72,12 @@ public sealed partial class MainWindow : Window, IDisposable
             var name = item.Name.ToString();
             if (item.ItemSearchCategory.RowId != 0 && !string.IsNullOrWhiteSpace(name))
                 items.Add(new ItemChoice(item.RowId, name));
+        }
+
+        foreach (var recipe in Plugin.DataManager.GetExcelSheet<Recipe>())
+        {
+            if (recipe.ItemResult.RowId != 0)
+                craftableItemIds.Add(recipe.ItemResult.RowId);
         }
 
         foreach (var world in Plugin.DataManager.GetExcelSheet<World>())

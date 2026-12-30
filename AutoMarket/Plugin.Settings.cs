@@ -17,6 +17,7 @@ public sealed partial class Plugin
     {
         public bool RunTravelCommandOnComplete { get; set; }
         public string TravelCommandOnComplete { get; set; } = string.Empty;
+        public bool SkipCraftableImports { get; set; }
     }
 
     private readonly string settingsPath;
