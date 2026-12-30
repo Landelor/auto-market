@@ -29,7 +29,7 @@ public sealed partial class MainWindow
             return;
         }
 
-        cart.Add(new CartOrder(nextCartId++, item.Id, item.Name, remaining, maxBudget, plan, maxUnitPrice));
+        cart.Add(new CartOrder(nextCartId++, item.Id, item.Name, remaining, maxBudget, plan, maxUnitPrice, targetQuantity, SelectedHq));
         status = owned > 0
             ? $"Added {item.Name}: {plan.Sum(listing => listing.Quantity):N0}/{remaining:N0} units still needed (you already have {owned:N0}), {plan.Sum(listing => listing.Total):N0} gil estimated."
             : $"Added {item.Name}: {plan.Sum(listing => listing.Quantity):N0}/{remaining:N0} units, {plan.Sum(listing => listing.Total):N0} gil estimated.";
@@ -37,7 +37,7 @@ public sealed partial class MainWindow
 
     private void AddListingToCart(ItemChoice item, MarketQuote listing)
     {
-        cart.Add(new CartOrder(nextCartId++, item.Id, item.Name, listing.Quantity, 0, [listing], maxUnitPrice));
+        cart.Add(new CartOrder(nextCartId++, item.Id, item.Name, listing.Quantity, 0, [listing], maxUnitPrice, Hq: listing.Hq));
         status = $"Added {listing.Quantity:N0}x {item.Name} from {listing.World} to the shopping list.";
     }
 
@@ -45,6 +45,14 @@ public sealed partial class MainWindow
     {
         ImGui.Separator();
         ImGui.Text("Shopping list and grouped route");
+
+        var removeFilled = plugin.Settings.RemoveFilledCartOrders;
+        if (ImGui.Checkbox("Remove items once fully bought", ref removeFilled))
+        {
+            plugin.Settings.RemoveFilledCartOrders = removeFilled;
+            plugin.SaveSettings();
+            RemoveFilledOrders();
+        }
         if (cart.Count == 0)
         {
             ImGui.TextDisabled("The shopping list is empty.");
@@ -80,7 +88,7 @@ public sealed partial class MainWindow
                     ImGui.TableNextColumn();
                     ImGui.Text(quote.Hq ? "HQ" : "NQ");
                     ImGui.TableNextColumn();
-                    ImGui.Text($"{order.TargetQuantity:N0}");
+                    ImGui.Text(order.Purchased > 0 ? $"{order.Purchased:N0}/{order.TargetQuantity:N0} bought" : $"{order.TargetQuantity:N0}");
                     ImGui.TableNextColumn();
                     ImGui.Text($"{quote.Quantity:N0}");
                     ImGui.TableNextColumn();
@@ -95,7 +103,7 @@ public sealed partial class MainWindow
                     var (freshnessText, freshnessColor) = FormatFreshness(quote);
                     ImGui.TextColored(freshnessColor, freshnessText);
                     ImGui.TableNextColumn();
-                    if (quoteIndex == 0 && !plugin.IsPurchasePending && ImGui.SmallButton($"Remove plan##cart-{order.Id}"))
+                    if (quoteIndex == 0 && !plugin.IsPurchasePending && !ReoptimizeRunning && ImGui.SmallButton($"Remove plan##cart-{order.Id}"))
                         remove = index;
                 }
             }
@@ -113,6 +121,10 @@ public sealed partial class MainWindow
         {
             ImGui.TextDisabled("Route in progress - see the dashboard card above to stop it.");
         }
+        else if (ReoptimizeRunning)
+        {
+            ImGui.TextDisabled("Re-optimizing the cart...");
+        }
         else
         {
             var totalGil = cart.SelectMany(order => order.PlannedQuotes).Sum(quote => quote.Total);
@@ -124,7 +136,13 @@ public sealed partial class MainWindow
         }
 
         ImGui.Spacing();
-        if (!plugin.IsPurchasePending && ImGui.Button("Clear cart"))
-            cart.Clear();
+        if (!plugin.IsPurchasePending && !ReoptimizeRunning)
+        {
+            if (ImGui.Button("Re-optimize cart"))
+                StartReoptimize();
+            ImGui.SameLine();
+            if (ImGui.Button("Clear cart"))
+                cart.Clear();
+        }
     }
 }

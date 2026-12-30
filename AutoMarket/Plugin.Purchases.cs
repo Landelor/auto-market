@@ -61,6 +61,12 @@ public sealed partial class Plugin
     internal long RouteSpent { get; private set; }
     internal IReadOnlyList<PurchaseHistoryEntry> PurchaseHistory => purchaseHistory;
 
+    /// <summary>Listings bought this session; Universalis can keep reporting them for a while.</summary>
+    internal HashSet<ulong> BoughtListingIds { get; } = [];
+
+    /// <summary>Raised on the framework thread for each confirmed cart purchase: cart id, quantity, gil.</summary>
+    internal event Action<int, int, long>? CartPurchased;
+
     internal unsafe string? TravelAndBuy(uint itemId, string itemName, MarketQuote quote, long priceCap = 0)
     {
         if (IsPurchasePending)
@@ -82,6 +88,7 @@ public sealed partial class Plugin
             return "A purchase is already in progress.";
 
         var route = orders
+            .Where(order => !order.IsFilled && !order.BudgetExhausted)
             .SelectMany(order => order.PlannedQuotes.Select(quote => new PurchaseRequest(order.Id, order.ItemId, order.ItemName, quote, true, order.MaxUnitPrice, default)))
             .GroupBy(request => request.Quote.World, StringComparer.OrdinalIgnoreCase)
             .SelectMany(group => group)
@@ -92,7 +99,9 @@ public sealed partial class Plugin
         purchaseQueue.Clear();
         cartProgress.Clear();
         foreach (var order in orders)
-            cartProgress[order.Id] = new CartProgress(order.TargetQuantity, order.MaxBudget);
+            cartProgress[order.Id] = new CartProgress(
+                order.TargetQuantity - order.Purchased,
+                order.MaxBudget > 0 ? order.MaxBudget - order.Spent : 0);
         foreach (var request in route)
             purchaseQueue.Enqueue(request);
 
@@ -236,6 +245,10 @@ public sealed partial class Plugin
         if (purchaseHistory.Count > 200)
             purchaseHistory.RemoveRange(200, purchaseHistory.Count - 200);
         SaveHistory();
+
+        BoughtListingIds.Add(liveListingId);
+        if (request.CartId != 0)
+            CartPurchased?.Invoke(request.CartId, (int)sentQuantity, total);
 
         QueueCompleted++;
         pendingPurchase = null;

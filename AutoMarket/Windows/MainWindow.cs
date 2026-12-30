@@ -58,6 +58,7 @@ public sealed partial class MainWindow : Window, IDisposable
     public MainWindow(Plugin plugin) : base("AutoMarket###AutoMarketMain")
     {
         this.plugin = plugin;
+        plugin.CartPurchased += OnCartPurchased;
         Flags |= ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
         expandedConstraints = new WindowSizeConstraints
         {
@@ -105,6 +106,8 @@ public sealed partial class MainWindow : Window, IDisposable
 
     public void Dispose()
     {
+        plugin.CartPurchased -= OnCartPurchased;
+        reoptimizeCancellation?.Cancel();
         searchCancellation?.Cancel();
         searchCancellation?.Dispose();
     }
@@ -244,6 +247,7 @@ public sealed partial class MainWindow : Window, IDisposable
     {
         FinishSearch();
         FinishImportBuild();
+        FinishReoptimize();
         DrawHeaderBar();
         if (headerCollapsed)
             return;

@@ -36,7 +36,30 @@ internal sealed record CartOrder(
     int TargetQuantity,
     long MaxBudget,
     List<MarketQuote> PlannedQuotes,
-    long MaxUnitPrice = 0);
+    long MaxUnitPrice = 0,
+    int DesiredQuantity = 0,
+    bool? Hq = null,
+    int Purchased = 0,
+    long Spent = 0)
+{
+    internal bool IsFilled => Purchased >= TargetQuantity;
+
+    internal bool BudgetExhausted => MaxBudget > 0 && Spent >= MaxBudget;
+
+    /// <summary>
+    /// What is still worth buying. <see cref="DesiredQuantity"/> is the total the user wants to
+    /// hold (0 = a hand-picked listing, no stock check). The smaller of "planned minus bought" and
+    /// "wanted minus owned" is used, so purchases that already show up in <paramref name="owned"/>
+    /// are never subtracted twice, and stock gathered since the order was added still counts.
+    /// </summary>
+    internal int RemainingToBuy(uint owned)
+    {
+        long remaining = TargetQuantity - Purchased;
+        if (DesiredQuantity > 0)
+            remaining = Math.Min(remaining, DesiredQuantity - (long)owned);
+        return (int)Math.Max(0, remaining);
+    }
+}
 
 internal sealed record PurchaseHistoryEntry(
     DateTimeOffset PurchasedAt,
